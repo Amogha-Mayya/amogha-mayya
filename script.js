@@ -107,6 +107,126 @@
     });
   }
 
+  /* ═════════ GitHub contribution graph: fetched only when scrolled near ═════════ */
+  var gh = document.getElementById('gh-activity');
+  if (gh) {
+    var ghUser = gh.getAttribute('data-user');
+    var ghCal = document.getElementById('gh-cal');
+    var ghTotal = document.getElementById('gh-total');
+    var ghScroll = document.getElementById('gh-scroll');
+    var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+    var toDate = function (iso) { return new Date(iso + 'T00:00:00Z'); };
+    var make = function (tag, cls, text) {
+      var e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text) e.textContent = text;
+      return e;
+    };
+
+    // days: [{ date: 'YYYY-MM-DD', count, level }] oldest first
+    var drawCalendar = function (days) {
+      var frag = document.createDocumentFragment();
+      var lead = toDate(days[0].date).getUTCDay();          // empty cells before the first day
+      ghCal.style.setProperty('--weeks', Math.ceil((lead + days.length) / 7));
+
+      // weekday labels (grid row 2 = Sunday ... row 8 = Saturday)
+      [['Mon', 3], ['Wed', 5], ['Fri', 7]].forEach(function (d) {
+        var lab = make('span', 'd', d[0]);
+        lab.style.gridRow = d[1];
+        frag.appendChild(lab);
+      });
+
+      var months = [];
+      days.forEach(function (day, i) {
+        var pos = lead + i;
+        var col = Math.floor(pos / 7) + 2;
+        var dt = toDate(day.date);
+        if (i === 0 || dt.getUTCDate() === 1) months.push([col, MONTHS[dt.getUTCMonth()]]);
+
+        var cell = make('i');
+        cell.style.gridColumn = col;
+        cell.style.gridRow = (pos % 7) + 2;
+        cell.setAttribute('data-l', day.level || 0);
+        if (day.count != null) {
+          cell.title = day.count + (day.count === 1 ? ' contribution on ' : ' contributions on ') +
+            DAYS[dt.getUTCDay()] + ', ' + dt.getUTCDate() + ' ' + MONTHS[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear();
+        }
+        frag.appendChild(cell);
+      });
+
+      // month labels, skipping any that would crowd the next one
+      months.forEach(function (m, k) {
+        var next = months[k + 1];
+        if (next && next[0] - m[0] < 3) return;
+        var lab = make('span', 'm', m[1]);
+        lab.style.gridColumn = m[0] + ' / span 3';
+        frag.appendChild(lab);
+      });
+
+      ghCal.textContent = '';
+      ghCal.appendChild(frag);
+      ghScroll.scrollLeft = ghScroll.scrollWidth;            // phones: start at the latest week
+    };
+
+    var showData = function (days) {
+      var total = days.reduce(function (sum, d) { return sum + (d.count || 0); }, 0);
+      drawCalendar(days);
+      ghCal.classList.remove('loading');
+      var text = total.toLocaleString('en-US') + (total === 1 ? ' contribution' : ' contributions') + ' in the last year';
+      ghTotal.textContent = text;
+      ghCal.setAttribute('aria-label', 'GitHub contribution graph: ' + text);
+    };
+
+    // empty placeholder grid so the layout doesn't jump while loading
+    var placeholder = [];
+    var today = new Date();
+    for (var back = 364; back >= 0; back--) {
+      var d = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate() - back));
+      placeholder.push({ date: d.toISOString().slice(0, 10), count: null, level: 0 });
+    }
+    drawCalendar(placeholder);
+    ghCal.classList.add('loading');
+
+    var loadGraph = function () {
+      var key = 'gh-contrib:' + ghUser;
+      try {
+        var cached = JSON.parse(sessionStorage.getItem(key) || 'null');
+        if (cached && Date.now() - cached.t < 3600000) { showData(cached.days); return; }
+      } catch (e) {}
+
+      fetch('https://github-contributions-api.jogruber.de/v4/' + encodeURIComponent(ghUser) + '?y=last')
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(function (json) {
+          var days = (json.contributions || []).slice().sort(function (a, b) {
+            return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+          });
+          if (!days.length) throw new Error('no data');
+          try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), days: days })); } catch (e) {}
+          showData(days);
+        })
+        .catch(function () {
+          ghCal.classList.remove('loading');
+          ghTotal.textContent = "The graph couldn't load right now. Use View profile to see it on GitHub.";
+        });
+    };
+
+    if ('IntersectionObserver' in window) {
+      var ghObserver = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) return;
+        ghObserver.disconnect();
+        loadGraph();
+      }, { rootMargin: '400px 0px' });
+      ghObserver.observe(gh);
+    } else {
+      loadGraph();
+    }
+  }
+
   /* ═════════ Starfield: drifting stars + shooting stars on one canvas ═════════ */
   var starCanvas = document.getElementById('stars');
   var sctx = starCanvas.getContext('2d');

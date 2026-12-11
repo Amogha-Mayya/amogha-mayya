@@ -289,10 +289,7 @@ main, .site-footer { position: relative; z-index: 1; }
 
 /* ───────── About ───────── */
 .about-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-  gap: clamp(1.8rem, 4vw, 3rem);
-  max-width: 1000px;
+  max-width: 860px;
   margin: 0 auto;
   text-align: left;
   padding: clamp(1.3rem, 4vw, 2.5rem);
@@ -307,17 +304,6 @@ main, .site-footer { position: relative; z-index: 1; }
   margin-bottom: 1.4rem;
 }
 .about-text:last-child { margin-bottom: 0; }
-.about-facts {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  align-self: start;
-  padding-left: clamp(1.5rem, 3vw, 2.2rem);
-  border-left: 1px solid var(--line);
-}
-.fact dt { font-size: 0.82rem; color: var(--dim); margin-bottom: 0.3rem; }
-.fact dd { font-size: 0.98rem; font-weight: 500; line-height: 1.5; }
-.fact dd span { display: block; font-size: 0.9rem; font-weight: 400; color: var(--text); }
 .about-text strong, .about-text a { color: #fff; font-weight: 600; }
 .about-text a { border-bottom: 1px solid rgba(255, 255, 255, 0.35); transition: border-color 0.25s; }
 .about-text a:hover { border-color: #fff; }
@@ -438,6 +424,73 @@ main, .site-footer { position: relative; z-index: 1; }
 }
 .project-link svg { width: 16px; height: 16px; }
 .project-link:hover { background: #fff; border-color: #fff; color: #000; }
+
+/* ───────── GitHub activity ───────── */
+.gh-activity {
+  --cell: 11px;
+  --gap: 3px;
+  margin-top: 1.6rem;
+  padding: 1.5rem;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  text-align: left;
+}
+.gh-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem 1.5rem;
+  margin-bottom: 1.2rem;
+}
+.gh-title { font-size: 1.15rem; font-weight: 600; }
+.gh-total { font-size: 0.9rem; color: var(--text); margin-top: 0.2rem; }
+.gh-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  padding-bottom: 0.4rem;
+}
+.gh-cal {
+  display: grid;
+  grid-template-columns: 26px repeat(var(--weeks, 53), var(--cell));
+  grid-template-rows: 15px repeat(7, var(--cell));
+  gap: var(--gap);
+  font-size: 0.68rem;
+  color: var(--dim);
+}
+.gh-inner { width: max-content; margin: 0 auto; }
+.gh-cal .m { grid-row: 1; white-space: nowrap; line-height: 1; }
+.gh-cal .d { grid-column: 1; line-height: var(--cell); }
+.gh-cal i, .gh-legend i {
+  display: block;
+  width: var(--cell);
+  height: var(--cell);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.gh-cal i[data-l="1"], .gh-legend i[data-l="1"] { background: #133c63; }
+.gh-cal i[data-l="2"], .gh-legend i[data-l="2"] { background: #1f63a1; }
+.gh-cal i[data-l="3"], .gh-legend i[data-l="3"] { background: #3a95e4; }
+.gh-cal i[data-l="4"], .gh-legend i[data-l="4"] { background: #a9d4ff; }
+.gh-cal.loading i { animation: gh-pulse 1.4s ease-in-out infinite; }
+@keyframes gh-pulse { 50% { opacity: 0.45; } }
+.gh-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 0.6rem;
+  font-size: 0.72rem;
+  color: var(--dim);
+}
+.gh-legend i { --cell: 10px; }
+@media (min-width: 1001px) {
+  .gh-activity { --cell: 13px; }
+}
+.gh-legend i:first-of-type { margin-left: 4px; }
+.gh-legend i:last-of-type { margin-right: 4px; }
 
 /* ───────── Publications ───────── */
 .pub-card {
@@ -592,8 +645,6 @@ main, .site-footer { position: relative; z-index: 1; }
   .hero-text { flex: none; text-align: center; }
   .intro { margin-left: auto; margin-right: auto; }
   .hero-actions, .social-links { justify-content: center; }
-  .about-card { grid-template-columns: 1fr; }
-  .about-facts { padding: 1.6rem 0 0; border-left: 0; border-top: 1px solid var(--line); }
   .stage { --size: 220px; --ring-in: 34px; --ring-out: 64px; }
   .projects-grid { grid-template-columns: repeat(2, 1fr); }
 }
@@ -615,6 +666,7 @@ main, .site-footer { position: relative; z-index: 1; }
   .section { padding: 3.2rem 0; }
   .title { margin-bottom: 2rem; }
   .projects-grid { grid-template-columns: 1fr; }
+  .gh-activity { padding: 1.2rem; }
   .skills-grid { display: flex; flex-wrap: wrap; gap: 1.4rem 0; }
   .skill-item { width: 33.33%; }
   .skill-logo { width: 46px; height: 46px; }
